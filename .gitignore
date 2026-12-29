@@ -1,0 +1,12 @@
+# Données fournies et dérivées : jamais dans le dépôt
+donnees/
+kalpe_datasets*
+*.zip
+# Secrets
+.env
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
