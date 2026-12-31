@@ -9,9 +9,36 @@ apprend des corrections de l'utilisateur et prévoit le budget du mois suivant. 
 Décompresser `kalpe_datasets.zip` de façon à obtenir `donnees/brut/transactions_train.csv`.
 Le dossier `donnees/` est ignoré par Git.
 
-## Nettoyage
-    pip install -r requirements.txt
-    python ml/nettoyage.py donnees/brut donnees/propre
+## Installation et lancement (Windows / PowerShell)
+
+Créer et activer un environnement Python, puis installer les dépendances :
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+Préparer la base locale et démarrer le site :
+
+```powershell
+python manage.py migrate
+python manage.py runserver
+```
+
+Le tableau de bord est disponible sur http://127.0.0.1:8000/ et l’administration sur
+http://127.0.0.1:8000/admin/. Créer un compte administrateur avec
+`python manage.py createsuperuser`.
+
+## Préparation et import des données
+
+Décompresser `kalpe_datasets.zip` de façon à obtenir `donnees/brut/transactions_train.csv`.
+Les données ne sont pas suivies par Git.
+
+```powershell
+python ml/nettoyage.py donnees/brut donnees/propre
+python manage.py import_transactions
+```
 
 ## Dossiers
 - `app/` : application web
