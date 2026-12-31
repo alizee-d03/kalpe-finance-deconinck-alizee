@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kalpé Finance</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 1000px; margin: 40px auto; padding: 0 16px; color: #17212b; }
+        .cartes, .filtres, .pagination { display: flex; flex-wrap: wrap; gap: 16px; margin: 24px 0; align-items: center; }
+        .carte { flex: 1; min-width: 180px; padding: 18px; border-radius: 10px; background: #edf5f2; }
+        .valeur { font-size: 1.4rem; font-weight: bold; }
+        input, select, button { padding: 9px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
+        th { background: #f4f6f7; }
+    </style>
+</head>
+<body>
+    <h1>Kalpé Finance</h1>
+    <p>Résumé des données de démonstration importées.</p>
+
+    <section class="cartes">
+        <div class="carte">
+            <div>Transactions</div>
+            <div class="valeur">{{ nombre_transactions }}</div>
+        </div>
+        <div class="carte">
+            <div>Total des débits</div>
+            <div class="valeur">{{ total_debits }} FCFA</div>
+        </div>
+        <div class="carte">
+            <div>Total des crédits</div>
+            <div class="valeur">{{ total_credits }} FCFA</div>
+        </div>
+    </section>
+
+    <h2>Transactions</h2>
+
+    <form method="get" class="filtres">
+        <input
+            type="search"
+            name="q"
+            value="{{ recherche }}"
+            placeholder="Rechercher un libellé ou un identifiant"
+        >
+
+        <select name="source">
+            <option value="">Toutes les sources</option>
+            {% for source in sources %}
+            <option value="{{ source }}" {% if source == source_choisie %}selected{% endif %}>
+                {{ source }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <select name="sens">
+            <option value="">Débits et crédits</option>
+            <option value="debit" {% if sens_choisi == "debit" %}selected{% endif %}>Débits</option>
+            <option value="credit" {% if sens_choisi == "credit" %}selected{% endif %}>Crédits</option>
+        </select>
+
+        <button type="submit">Filtrer</button>
+        <a href="/">Effacer les filtres</a>
+    </form>
+
+    <p>{{ page.paginator.count }} résultat(s) — page {{ page.number }} sur {{ page.paginator.num_pages }}</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Libellé</th>
+                <th>Source</th>
+                <th>Catégorie</th>
+                <th>Sens</th>
+                <th>Montant</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for transaction in page %}
+            <tr>
+                <td>{{ transaction.date_heure|date:"d/m/Y H:i" }}</td>
+                <td>{{ transaction.libelle|default:"Sans libellé" }}</td>
+                <td>{{ transaction.source }}</td>
+                <td>{{ transaction.categorie|default:"Non classée" }}</td>
+                <td>{{ transaction.get_sens_display }}</td>
+                <td>{{ transaction.montant_fcfa }} FCFA</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6">Aucune transaction ne correspond à ces filtres.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <nav class="pagination">
+        {% if page.has_previous %}
+        <a href="?q={{ recherche|urlencode }}&source={{ source_choisie|urlencode }}&sens={{ sens_choisi|urlencode }}&page={{ page.previous_page_number }}">Précédente</a>
+        {% endif %}
+
+        {% if page.has_next %}
+        <a href="?q={{ recherche|urlencode }}&source={{ source_choisie|urlencode }}&sens={{ sens_choisi|urlencode }}&page={{ page.next_page_number }}">Suivante</a>
+        {% endif %}
+    </nav>
+
+    <p><a href="/admin/">Ouvrir l’administration</a></p>
+</body>
+</html>
