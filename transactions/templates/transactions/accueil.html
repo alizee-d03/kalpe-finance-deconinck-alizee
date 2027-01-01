@@ -14,6 +14,7 @@
         th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
         th { background: #f4f6f7; }
         .a-verifier { padding: 2px 8px; border-radius: 10px; background: #fff1cc; color: #6b4a00; font-size: 0.85rem; white-space: nowrap; }
+        .origine { padding: 2px 8px; border-radius: 10px; background: #dff0ea; font-size: 0.85rem; }
     </style>
 </head>
 <body>
@@ -91,7 +92,7 @@
                 <td><a href="{% url 'detail' transaction.pk %}">{{ transaction.libelle|default:"Sans libellé" }}</a></td>
                 <td>{{ transaction.source }}</td>
                 <td>{{ transaction.get_categorie_display|default:"Non classée" }}</td>
-                <td>{% if transaction.confiance_pourcent is not None %}{{ transaction.confiance_pourcent }} %{% if transaction.a_verifier %} <span class="a-verifier">à vérifier</span>{% endif %}{% else %}—{% endif %}</td>
+                <td>{% if transaction.origine %}<span class="origine">{{ transaction.get_origine_display }}</span>{% elif transaction.confiance_pourcent is not None %}{{ transaction.confiance_pourcent }} %{% if transaction.a_verifier %} <span class="a-verifier">à vérifier</span>{% endif %}{% else %}—{% endif %}</td>
                 <td>{{ transaction.get_sens_display }}</td>
                 <td>{{ transaction.montant_fcfa }} FCFA</td>
             </tr>

@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field
 
 from .categorisation import categoriser
+from .corrections import appliquer_corrections
 from .lecteurs.commun import Rejet
 from .lecteurs.reconnaissance import lire_releve
 from .models import Transaction
@@ -47,6 +48,7 @@ def importer_releve(utilisateur, octets):
             )
 
     categoriser(nouvelles)
+    appliquer_corrections(utilisateur, nouvelles)  # passe avant le modèle
     Transaction.objects.bulk_create(nouvelles)
     bilan.ajoutees = len(nouvelles)
     bilan.rejets.sort(key=lambda rejet: rejet.numero)
