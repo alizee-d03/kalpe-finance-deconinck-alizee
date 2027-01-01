@@ -13,6 +13,7 @@
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
         th { background: #f4f6f7; }
+        .a-verifier { padding: 2px 8px; border-radius: 10px; background: #fff1cc; color: #6b4a00; font-size: 0.85rem; white-space: nowrap; }
     </style>
 </head>
 <body>
@@ -78,6 +79,7 @@
                 <th>Libellé</th>
                 <th>Source</th>
                 <th>Catégorie</th>
+                <th>Confiance</th>
                 <th>Sens</th>
                 <th>Montant</th>
             </tr>
@@ -88,13 +90,14 @@
                 <td>{{ transaction.date_heure|date:"d/m/Y H:i" }}</td>
                 <td><a href="{% url 'detail' transaction.pk %}">{{ transaction.libelle|default:"Sans libellé" }}</a></td>
                 <td>{{ transaction.source }}</td>
-                <td>{{ transaction.categorie|default:"Non classée" }}</td>
+                <td>{{ transaction.get_categorie_display|default:"Non classée" }}</td>
+                <td>{% if transaction.confiance_pourcent is not None %}{{ transaction.confiance_pourcent }} %{% if transaction.a_verifier %} <span class="a-verifier">à vérifier</span>{% endif %}{% else %}—{% endif %}</td>
                 <td>{{ transaction.get_sens_display }}</td>
                 <td>{{ transaction.montant_fcfa }} FCFA</td>
             </tr>
             {% empty %}
             <tr>
-                <td colspan="6">Aucune transaction ne correspond à ces filtres.</td>
+                <td colspan="7">Aucune transaction ne correspond à ces filtres.</td>
             </tr>
             {% endfor %}
         </tbody>

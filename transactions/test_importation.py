@@ -69,6 +69,15 @@ class ImportTests(TestCase):
         self.assertContains(self.client.get("/"), adresse)
         self.assertContains(self.client.get(adresse), "Senelec")
 
+    def test_type_deduit_pour_wave_et_lu_pour_orange_money(self):
+        self.envoyer(ENTETE + MARS)
+        self.envoyer(ORANGE, "cp1252")
+        types = set(self.awa.transactions.values_list("source", "type_operation"))
+        self.assertEqual(
+            types,
+            {("Wave", "paiement_facture"), ("Orange Money", "paiement_marchand")},
+        )
+
     def test_meme_identifiant_contenu_different_est_rejete(self):
         self.envoyer(ENTETE + MARS)
         bilan = self.envoyer(ENTETE + MARS.replace("-9000", "-1")).context["bilan"]
