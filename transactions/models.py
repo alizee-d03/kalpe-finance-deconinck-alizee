@@ -54,7 +54,11 @@ class Transaction(models.Model):
     montant_corrige = models.BooleanField(default=False)
 
     class Meta:
-        ordering = ["-date_heure"]
+        # L'identifiant départage deux opérations de même date, pour des pages stables.
+        ordering = ["-date_heure", "transaction_id"]
+        indexes = [
+            models.Index(fields=["proprietaire", "-date_heure"], name="proprietaire_et_date")
+        ]
 
     @property
     def confiance_pourcent(self):

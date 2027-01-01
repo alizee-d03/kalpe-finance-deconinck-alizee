@@ -19,9 +19,16 @@ py -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Préparer la base locale et démarrer le site :
+Copier les réglages, puis remplacer chaque `a_remplacer` dans `.env` :
 
 ```powershell
+Copy-Item .env.example .env
+```
+
+Démarrer PostgreSQL (Docker Desktop doit être ouvert), préparer la base et lancer le site :
+
+```powershell
+docker compose up -d --wait
 python manage.py migrate
 python manage.py runserver
 ```
