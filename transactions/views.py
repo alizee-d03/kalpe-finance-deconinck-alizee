@@ -10,6 +10,7 @@ from .forms import CorrectionForm, ImportForm
 from .importation import importer_releve
 from .lecteurs.commun import ErreurLecture
 from .models import Categorie, Transaction
+from .previsions import prevoir_mois_suivant
 
 
 def inscription(request):
@@ -123,4 +124,13 @@ def importer(request):
 
     return render(
         request, "transactions/importer.html", {"form": formulaire, "bilan": bilan}
+    )
+
+
+@login_required
+def prevision(request):
+    return render(
+        request,
+        "transactions/prevision.html",
+        {"prevision": prevoir_mois_suivant(request.user)},
     )
