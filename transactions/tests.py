@@ -70,6 +70,24 @@ class AccueilTests(TestCase):
         self.assertEqual(list(response.context["sources"]), [])
         self.assertNotContains(response, "Loyer janvier")
 
+    def test_detail_visible_par_son_proprietaire(self):
+        response = self.client.get("/transactions/T-DEBIT/")
+        self.assertContains(response, "Loyer janvier")
+        self.assertContains(self.client.get("/"), 'href="/transactions/T-DEBIT/"')
+
+    def test_detail_d_un_autre_compte_repond_404(self):
+        self.client.force_login(self.modou)
+        autre = self.client.get("/transactions/T-DEBIT/")
+        inexistante = self.client.get("/transactions/INCONNUE/")
+        self.assertEqual((autre.status_code, inexistante.status_code), (404, 404))
+
+    def test_detail_renvoie_un_visiteur_vers_la_connexion(self):
+        self.client.logout()
+        self.assertRedirects(
+            self.client.get("/transactions/T-DEBIT/"),
+            "/connexion/?next=/transactions/T-DEBIT/",
+        )
+
 
 # Hachage rapide, pour les tests seulement : le vrai est volontairement lent.
 @override_settings(

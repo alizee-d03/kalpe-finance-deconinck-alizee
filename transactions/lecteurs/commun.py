@@ -25,6 +25,9 @@ class LigneReleve:
     numero: int = 0  # numéro de la ligne dans le fichier
 
     def __post_init__(self):
+        # L'identifiant sert dans l'adresse de la page de détail : pas de « / ».
+        if not self.transaction_id.isalnum():
+            raise ValueError(f"identifiant invalide : {self.transaction_id}")
         if len(self.transaction_id) > IDENTIFIANT_MAXIMAL:
             raise ValueError("identifiant trop long")
         if self.montant_fcfa > MONTANT_MAXIMAL:

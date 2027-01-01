@@ -59,6 +59,16 @@ class ImportTests(TestCase):
         self.assertEqual(bilan.rejets[0].numero, 3)
         self.assertContains(response, "date illisible : hier")
 
+    def test_identifiant_inutilisable_dans_une_adresse_est_rejete(self):
+        bilan = self.envoyer(ENTETE + MARS.replace("WV2", "A/B")).context["bilan"]
+        self.assertEqual((bilan.ajoutees, len(bilan.rejets)), (0, 1))
+
+    def test_transaction_importee_ouvre_sa_page_de_detail(self):
+        self.envoyer(ENTETE + MARS)
+        adresse = f"/transactions/{self.awa.transactions.get().pk}/"
+        self.assertContains(self.client.get("/"), adresse)
+        self.assertContains(self.client.get(adresse), "Senelec")
+
     def test_meme_identifiant_contenu_different_est_rejete(self):
         self.envoyer(ENTETE + MARS)
         bilan = self.envoyer(ENTETE + MARS.replace("-9000", "-1")).context["bilan"]

@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.core.paginator import Paginator
 from django.db.models import Q, Sum
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import ImportForm
 from .importation import importer_releve
@@ -82,6 +82,14 @@ def accueil(request):
         "sens_choisi": sens_choisi,
     }
     return render(request, "transactions/accueil.html", context)
+
+
+@login_required
+def detail(request, transaction_id):
+    transaction = get_object_or_404(
+        Transaction, pk=transaction_id, proprietaire=request.user
+    )
+    return render(request, "transactions/detail.html", {"transaction": transaction})
 
 
 @login_required
