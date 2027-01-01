@@ -1,30 +1,20 @@
-<!doctype html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ titre }} — Kalpé Finance</title>
-    <style>
-        body { font-family: Arial, sans-serif; max-width: 420px; margin: 60px auto; padding: 0 16px; color: #17212b; }
-        input { width: 100%; padding: 9px; box-sizing: border-box; }
-        button { padding: 10px 16px; }
-        .errorlist { color: #b00020; }
-        .helptext { font-size: 0.85rem; color: #55606b; }
-    </style>
-</head>
-<body>
-    <h1>{{ titre }}</h1>
+{% extends "transactions/base.html" %}
+{% block titre %}{{ titre }}{% endblock %}
+{% block largeur %}etroite{% endblock %}
+{% block contenu %}
+<h1>{{ titre }}</h1>
+<p class="intro">Wave, Orange Money et banque réunis, pour savoir où part votre argent.</p>
 
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-        <button type="submit">{{ titre }}</button>
-    </form>
+<form method="post" class="carte formulaire">
+    {% csrf_token %}
+    {{ form.as_p }}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button type="submit">{{ titre }}</button>
+</form>
 
-    <p>
-        <a href="{% url 'connexion' %}">Se connecter</a> ·
-        <a href="{% url 'inscription' %}">Créer un compte</a>
-    </p>
-</body>
-</html>
+{% if request.resolver_match.url_name == "connexion" %}
+<p>Pas encore de compte ? <a href="{% url 'inscription' %}">Créer un compte</a></p>
+{% else %}
+<p>Déjà un compte ? <a href="{% url 'connexion' %}">Se connecter</a></p>
+{% endif %}
+{% endblock %}

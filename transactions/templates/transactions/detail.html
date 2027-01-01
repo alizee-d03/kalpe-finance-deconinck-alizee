@@ -1,39 +1,30 @@
-<!doctype html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Détail d’une transaction — Kalpé Finance</title>
-    <style>
-        body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; color: #17212b; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
-        .a-verifier { padding: 2px 8px; border-radius: 10px; background: #fff1cc; color: #6b4a00; font-size: 0.85rem; white-space: nowrap; }
-        .origine { padding: 2px 8px; border-radius: 10px; background: #dff0ea; font-size: 0.85rem; }
-    </style>
-</head>
-<body>
-    <h1>{{ transaction.libelle|default:"Sans libellé" }}</h1>
+{% extends "transactions/base.html" %}
+{% load humanize %}
+{% block titre %}Détail d’une transaction{% endblock %}
+{% block largeur %}etroite{% endblock %}
+{% block contenu %}
+<p><a href="{% url 'accueil' %}">← Retour aux transactions</a></p>
+<h1>{{ transaction.libelle|default:"Sans libellé" }}</h1>
+<p class="intro">{{ transaction.source }}, le {{ transaction.date_heure|date:"d/m/Y à H:i" }}</p>
 
+<section class="carte">
+    <div class="valeur {{ transaction.sens }}">{% if transaction.sens == "credit" %}+{% else %}−{% endif %} {{ transaction.montant_fcfa|intcomma }} <small>FCFA</small></div>
     <table>
-        <tr><th>Montant</th><td>{{ transaction.montant_fcfa }} FCFA</td></tr>
         <tr><th>Sens</th><td>{{ transaction.get_sens_display }}</td></tr>
-        <tr><th>Date</th><td>{{ transaction.date_heure|date:"d/m/Y H:i" }}</td></tr>
-        <tr><th>Source</th><td>{{ transaction.source }}</td></tr>
         <tr><th>Type d’opération</th><td>{{ transaction.type_operation|default:"Non précisé" }}</td></tr>
         <tr><th>Catégorie</th><td>{{ transaction.get_categorie_display|default:"Non classée" }}</td></tr>
-        <tr><th>Confiance</th><td>{% if transaction.origine %}<span class="origine">{{ transaction.get_origine_display }}</span>{% elif transaction.confiance_pourcent is not None %}{{ transaction.confiance_pourcent }} %{% if transaction.a_verifier %} <span class="a-verifier">à vérifier</span>{% endif %}{% else %}—{% endif %}</td></tr>
+        <tr><th>Confiance</th><td>{% include "transactions/_confiance.html" %}</td></tr>
         <tr><th>Identifiant</th><td>{{ transaction.transaction_id }}</td></tr>
     </table>
+</section>
 
+<section class="carte">
     <h2>Corriger la catégorie</h2>
-    <p>Vos prochaines opérations chez ce commerce prendront cette catégorie, pour votre compte seulement.</p>
-    <form method="post">
+    <p class="note">Vos prochaines opérations chez ce commerce prendront cette catégorie, pour votre compte seulement.</p>
+    <form method="post" class="formulaire">
         {% csrf_token %}
         {{ form.as_p }}
         <button type="submit">Corriger</button>
     </form>
-
-    <p><a href="{% url 'accueil' %}">Retour aux transactions</a></p>
-</body>
-</html>
+</section>
+{% endblock %}

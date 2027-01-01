@@ -1,121 +1,71 @@
-<!doctype html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Kalpé Finance</title>
-    <style>
-        body { font-family: Arial, sans-serif; max-width: 1000px; margin: 40px auto; padding: 0 16px; color: #17212b; }
-        .cartes, .filtres, .pagination { display: flex; flex-wrap: wrap; gap: 16px; margin: 24px 0; align-items: center; }
-        .carte { flex: 1; min-width: 180px; padding: 18px; border-radius: 10px; background: #edf5f2; }
-        .valeur { font-size: 1.4rem; font-weight: bold; }
-        input, select, button { padding: 9px; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
-        th { background: #f4f6f7; }
-        .a-verifier { padding: 2px 8px; border-radius: 10px; background: #fff1cc; color: #6b4a00; font-size: 0.85rem; white-space: nowrap; }
-        .origine { padding: 2px 8px; border-radius: 10px; background: #dff0ea; font-size: 0.85rem; }
-    </style>
-</head>
-<body>
-    <h1>Kalpé Finance</h1>
-    <form method="post" action="{% url 'deconnexion' %}">
-        {% csrf_token %}
-        Connecté : <strong>{{ user.username }}</strong>
-        <button type="submit">Se déconnecter</button>
-    </form>
+{% extends "transactions/base.html" %}
+{% load humanize %}
+{% block titre %}Transactions{% endblock %}
+{% block contenu %}
+<h1>Mes transactions</h1>
+<p class="intro">Toutes vos opérations, classées par catégorie.</p>
 
-    <p><a href="{% url 'importer' %}">Importer un relevé</a> · <a href="{% url 'prevision' %}">Voir ma prévision</a></p>
+<section class="chiffres">
+    <div class="carte"><div class="etiquette">Transactions</div><div class="valeur">{{ nombre_transactions|intcomma }}</div></div>
+    <div class="carte"><div class="etiquette">Total sorti</div><div class="valeur">{{ total_debits|intcomma }} <small>FCFA</small></div></div>
+    <div class="carte"><div class="etiquette">Total reçu</div><div class="valeur">{{ total_credits|intcomma }} <small>FCFA</small></div></div>
+</section>
 
-    <section class="cartes">
-        <div class="carte">
-            <div>Transactions</div>
-            <div class="valeur">{{ nombre_transactions }}</div>
-        </div>
-        <div class="carte">
-            <div>Total des débits</div>
-            <div class="valeur">{{ total_debits }} FCFA</div>
-        </div>
-        <div class="carte">
-            <div>Total des crédits</div>
-            <div class="valeur">{{ total_credits }} FCFA</div>
-        </div>
-    </section>
-
-    <h2>Transactions</h2>
-
+{% if not nombre_transactions %}
+<section class="carte">
+    <h2>Commencez par un relevé</h2>
+    <p>Importez un fichier Wave, Orange Money ou banque : vos opérations seront classées automatiquement.</p>
+    <a class="bouton" href="{% url 'importer' %}">Importer un relevé</a>
+</section>
+{% else %}
+<section class="carte">
     <form method="get" class="filtres">
-        <input
-            type="search"
-            name="q"
-            value="{{ recherche }}"
-            placeholder="Rechercher un libellé ou un identifiant"
-        >
-
-        <select name="source">
+        <input type="search" name="q" value="{{ recherche }}" placeholder="Libellé, catégorie ou identifiant" aria-label="Rechercher">
+        <select name="source" aria-label="Source">
             <option value="">Toutes les sources</option>
             {% for source in sources %}
-            <option value="{{ source }}" {% if source == source_choisie %}selected{% endif %}>
-                {{ source }}
-            </option>
+            <option value="{{ source }}" {% if source == source_choisie %}selected{% endif %}>{{ source }}</option>
             {% endfor %}
         </select>
-
-        <select name="sens">
+        <select name="sens" aria-label="Sens">
             <option value="">Débits et crédits</option>
             <option value="debit" {% if sens_choisi == "debit" %}selected{% endif %}>Débits</option>
             <option value="credit" {% if sens_choisi == "credit" %}selected{% endif %}>Crédits</option>
         </select>
-
         <button type="submit">Filtrer</button>
-        <a href="/">Effacer les filtres</a>
+        {% if recherche or source_choisie or sens_choisi %}<a href="{% url 'accueil' %}">Effacer les filtres</a>{% endif %}
     </form>
 
-    <p>{{ page.paginator.count }} résultat(s) — page {{ page.number }} sur {{ page.paginator.num_pages }}</p>
-
-    <table>
+    <div class="defile">
+    <table class="liste">
         <thead>
-            <tr>
-                <th>Date</th>
-                <th>Libellé</th>
-                <th>Source</th>
-                <th>Catégorie</th>
-                <th>Confiance</th>
-                <th>Sens</th>
-                <th>Montant</th>
-            </tr>
+            <tr><th>Date</th><th>Libellé</th><th>Source</th><th>Catégorie</th><th>Confiance</th><th class="nombre">Montant (FCFA)</th></tr>
         </thead>
         <tbody>
             {% for transaction in page %}
             <tr>
-                <td>{{ transaction.date_heure|date:"d/m/Y H:i" }}</td>
+                <td class="date">{{ transaction.date_heure|date:"d/m/Y" }}</td>
                 <td><a href="{% url 'detail' transaction.pk %}">{{ transaction.libelle|default:"Sans libellé" }}</a></td>
                 <td>{{ transaction.source }}</td>
                 <td>{{ transaction.get_categorie_display|default:"Non classée" }}</td>
-                <td>{% if transaction.origine %}<span class="origine">{{ transaction.get_origine_display }}</span>{% elif transaction.confiance_pourcent is not None %}{{ transaction.confiance_pourcent }} %{% if transaction.a_verifier %} <span class="a-verifier">à vérifier</span>{% endif %}{% else %}—{% endif %}</td>
-                <td>{{ transaction.get_sens_display }}</td>
-                <td>{{ transaction.montant_fcfa }} FCFA</td>
+                <td>{% include "transactions/_confiance.html" %}</td>
+                <td class="nombre {{ transaction.sens }}">{% if transaction.sens == "credit" %}+{% else %}−{% endif %} {{ transaction.montant_fcfa|intcomma }}</td>
             </tr>
             {% empty %}
-            <tr>
-                <td colspan="7">Aucune transaction ne correspond à ces filtres.</td>
-            </tr>
+            <tr><td colspan="6">Aucune transaction ne correspond à ces filtres.</td></tr>
             {% endfor %}
         </tbody>
     </table>
+    </div>
 
-    <nav class="pagination">
-        {% if page.has_previous %}
-        <a href="?q={{ recherche|urlencode }}&source={{ source_choisie|urlencode }}&sens={{ sens_choisi|urlencode }}&page={{ page.previous_page_number }}">Précédente</a>
-        {% endif %}
-
-        {% if page.has_next %}
-        <a href="?q={{ recherche|urlencode }}&source={{ source_choisie|urlencode }}&sens={{ sens_choisi|urlencode }}&page={{ page.next_page_number }}">Suivante</a>
-        {% endif %}
+    <nav class="pagination" aria-label="Pages">
+        <span class="note">{{ page.paginator.count|intcomma }} résultat(s), page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+        <span>
+            {% if page.has_previous %}<a href="?q={{ recherche|urlencode }}&source={{ source_choisie|urlencode }}&sens={{ sens_choisi|urlencode }}&page={{ page.previous_page_number }}">Précédente</a>{% endif %}
+            {% if page.has_previous and page.has_next %}·{% endif %}
+            {% if page.has_next %}<a href="?q={{ recherche|urlencode }}&source={{ source_choisie|urlencode }}&sens={{ sens_choisi|urlencode }}&page={{ page.next_page_number }}">Suivante</a>{% endif %}
+        </span>
     </nav>
-
-    {% if user.is_staff %}
-    <p><a href="/admin/">Ouvrir l’administration</a></p>
-    {% endif %}
-</body>
-</html>
+</section>
+{% endif %}
+{% endblock %}
