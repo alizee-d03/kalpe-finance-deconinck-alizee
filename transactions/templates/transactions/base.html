@@ -1,0 +1,36 @@
+{% load static %}<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titre %}{% endblock %} — Kalpé Finance</title>
+    <link rel="stylesheet" href="{% static 'transactions/style.css' %}">
+</head>
+<body>
+    <header class="entete">
+        <div class="entete-contenu">
+            <a class="marque" href="{% url 'accueil' %}">Kalpé Finance</a>
+            {% if user.is_authenticated %}
+            {% with page=request.resolver_match.url_name %}
+            <nav class="menu" aria-label="Menu principal">
+                <a href="{% url 'tableau_de_bord' %}" {% if page == "tableau_de_bord" %}aria-current="page"{% endif %}>Tableau de bord</a>
+                <a href="{% url 'accueil' %}" {% if page == "accueil" %}aria-current="page"{% endif %}>Transactions</a>
+                <a href="{% url 'importer' %}" {% if page == "importer" %}aria-current="page"{% endif %}>Importer</a>
+                <a href="{% url 'prevision' %}" {% if page == "prevision" %}aria-current="page"{% endif %}>Prévision</a>
+                <a href="{% url 'plafonds' %}" {% if page == "plafonds" %}aria-current="page"{% endif %}>Plafonds</a>
+                {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administration</a>{% endif %}
+            </nav>
+            {% endwith %}
+            <form class="compte" method="post" action="{% url 'deconnexion' %}">
+                {% csrf_token %}
+                <span>{{ user.username }}</span>
+                <button type="submit">Se déconnecter</button>
+            </form>
+            {% endif %}
+        </div>
+    </header>
+    <main class="page {% block largeur %}{% endblock %}">
+        {% block contenu %}{% endblock %}
+    </main>
+</body>
+</html>

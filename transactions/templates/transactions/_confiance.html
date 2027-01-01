@@ -1,0 +1,1 @@
+{% if transaction.origine %}<span class="pastille">{{ transaction.get_origine_display }}</span>{% elif transaction.confiance_pourcent is not None %}{{ transaction.confiance_pourcent }} %{% if transaction.a_verifier %} <span class="pastille attention">à vérifier</span>{% endif %}{% else %}—{% endif %}

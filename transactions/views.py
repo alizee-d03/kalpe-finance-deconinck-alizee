@@ -2,15 +2,18 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.core.paginator import Paginator
+from django.db import transaction as db_transaction
 from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 
+from .alertes import calculer_alertes, nom_mois
 from .corrections import corriger
-from .forms import CorrectionForm, ImportForm
+from .forms import CorrectionForm, ImportForm, PlafondsForm
 from .importation import importer_releve
 from .lecteurs.commun import ErreurLecture
 from .models import Categorie, Transaction
-from .previsions import prevoir_mois_suivant
+from .previsions import depenses_mensuelles, prevoir_mois_suivant
+from .tableau_de_bord import choisir_periode, en_barres, resumer
 
 
 def inscription(request):
@@ -129,8 +132,52 @@ def importer(request):
 
 @login_required
 def prevision(request):
+    tableau = depenses_mensuelles(request.user)
+    if tableau is None:
+        return render(request, "transactions/prevision.html")
+
+    a_venir = prevoir_mois_suivant(tableau)
     return render(
         request,
         "transactions/prevision.html",
-        {"prevision": prevoir_mois_suivant(request.user)},
+        {"prevision": a_venir, "barres": en_barres(a_venir.lignes)},
     )
+
+
+@login_required
+def tableau_de_bord(request):
+    tableau = depenses_mensuelles(request.user)
+    if tableau is None:
+        return render(request, "transactions/tableau_de_bord.html")
+
+    mois_connus = list(tableau.columns)
+    debut, fin = choisir_periode(
+        mois_connus, request.GET.get("debut"), request.GET.get("fin")
+    )
+    context = {
+        "choix_mois": [(mois, nom_mois(mois)) for mois in mois_connus],
+        "debut": debut,
+        "fin": fin,
+        "resume": resumer(tableau, debut, fin),
+        "alertes": calculer_alertes(request.user, tableau, prevoir_mois_suivant(tableau)),
+        "a_des_plafonds": request.user.plafonds.exists(),
+    }
+    return render(request, "transactions/tableau_de_bord.html", context)
+
+
+@login_required
+def plafonds(request):
+    actuels = dict(request.user.plafonds.values_list("categorie", "montant_fcfa"))
+    formulaire = PlafondsForm(request.POST or None, initial=actuels)
+    if request.method == "POST" and formulaire.is_valid():
+        with db_transaction.atomic():
+            for categorie, montant in formulaire.cleaned_data.items():
+                if montant is None:
+                    request.user.plafonds.filter(categorie=categorie).delete()
+                else:
+                    request.user.plafonds.update_or_create(
+                        categorie=categorie, defaults={"montant_fcfa": montant}
+                    )
+        return redirect("tableau_de_bord")
+
+    return render(request, "transactions/plafonds.html", {"form": formulaire})

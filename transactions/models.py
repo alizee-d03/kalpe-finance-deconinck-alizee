@@ -80,3 +80,23 @@ class Correction(models.Model):
 
     def __str__(self):
         return f"{self.transaction.libelle[:40]} -> {self.categorie}"
+
+
+class Plafond(models.Model):
+    """Montant mensuel qu'un utilisateur ne veut pas dépasser dans une catégorie."""
+
+    utilisateur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="plafonds"
+    )
+    categorie = models.CharField(max_length=10, choices=Categorie.choices)
+    montant_fcfa = models.PositiveBigIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["utilisateur", "categorie"], name="un_plafond_par_categorie"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.utilisateur} - {self.categorie} : {self.montant_fcfa}"

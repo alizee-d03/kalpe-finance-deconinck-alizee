@@ -1,0 +1,81 @@
+{% extends "transactions/base.html" %}
+{% load humanize %}
+{% block titre %}Tableau de bord{% endblock %}
+{% block contenu %}
+<h1>Tableau de bord</h1>
+<p class="intro">Où part votre argent, et ce qu’il faut surveiller.</p>
+
+{% if not resume %}
+<section class="carte">
+    <p>Importez d’abord un relevé contenant des dépenses.</p>
+    <a class="bouton" href="{% url 'importer' %}">Importer un relevé</a>
+</section>
+{% else %}
+
+<section class="carte">
+    <h2>Alertes</h2>
+    {% if alertes %}
+    <ul class="alertes">
+        {% for alerte in alertes %}
+        <li class="{{ alerte.niveau }}">
+            {% if alerte.niveau == "depasse" %}
+            <span class="pastille">Dépassé</span> <strong>{{ alerte.categorie }}</strong>
+            <span>{{ alerte.montant|intcomma }} FCFA dépensés en {{ alerte.mois }}, pour un plafond de {{ alerte.plafond|intcomma }}</span>
+            {% elif alerte.niveau == "proche" %}
+            <span class="pastille">Bientôt atteint</span> <strong>{{ alerte.categorie }}</strong>
+            <span>{{ alerte.pourcentage }} % du plafond en {{ alerte.mois }} : {{ alerte.montant|intcomma }} FCFA sur {{ alerte.plafond|intcomma }}</span>
+            {% else %}
+            <span class="pastille">Risque à venir</span> <strong>{{ alerte.categorie }}</strong>
+            <span>{{ alerte.montant|intcomma }} FCFA prévus en {{ alerte.mois }}, pour un plafond de {{ alerte.plafond|intcomma }}</span>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% elif a_des_plafonds %}
+    <p>Aucun plafond dépassé ni sur le point de l’être.</p>
+    {% else %}
+    <p>Fixez un plafond par catégorie pour être prévenu avant de le dépasser.</p>
+    <a class="bouton" href="{% url 'plafonds' %}">Fixer mes plafonds</a>
+    {% endif %}
+</section>
+
+<form method="get" class="filtres">
+    <label>De
+        <select name="debut">
+            {% for valeur, nom in choix_mois %}<option value="{{ valeur }}" {% if valeur == debut %}selected{% endif %}>{{ nom }}</option>{% endfor %}
+        </select>
+    </label>
+    <label>à
+        <select name="fin">
+            {% for valeur, nom in choix_mois %}<option value="{{ valeur }}" {% if valeur == fin %}selected{% endif %}>{{ nom }}</option>{% endfor %}
+        </select>
+    </label>
+    <button type="submit">Afficher</button>
+</form>
+
+<section class="chiffres">
+    <div class="carte"><div class="etiquette">Dépensé sur la période</div><div class="valeur">{{ resume.total|intcomma }} <small>FCFA</small></div></div>
+    <div class="carte"><div class="etiquette">Moyenne par mois</div><div class="valeur">{{ resume.moyenne|intcomma }} <small>FCFA</small></div></div>
+</section>
+
+<div class="colonnes">
+    <section class="carte"><h2>Par mois (FCFA)</h2>{% include "transactions/_barres.html" with barres=resume.par_mois %}</section>
+    <section class="carte"><h2>Par catégorie (FCFA)</h2>{% include "transactions/_barres.html" with barres=resume.par_categorie %}</section>
+</div>
+
+<section class="carte">
+    <h2>Détail (FCFA)</h2>
+    <div class="defile">
+    <table class="liste">
+        <thead><tr><th>Catégorie</th>{% for mois in resume.entetes %}<th class="nombre">{{ mois }}</th>{% endfor %}<th class="nombre">Total</th></tr></thead>
+        <tbody>
+            {% for nom, montants, somme in resume.details %}
+            <tr><td>{{ nom }}</td>{% for montant in montants %}<td class="nombre">{{ montant|intcomma }}</td>{% endfor %}<td class="nombre"><strong>{{ somme|intcomma }}</strong></td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+<p class="note">L’épargne et les retraits d’espèces ne sont pas comptés comme des dépenses.</p>
+{% endif %}
+{% endblock %}

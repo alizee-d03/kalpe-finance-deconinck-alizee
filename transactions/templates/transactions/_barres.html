@@ -1,0 +1,7 @@
+{% load humanize %}<div class="barres">
+    {% for barre in barres %}
+    <div>{{ barre.nom }}</div>
+    <div title="{{ barre.nom }} : {{ barre.montant|intcomma }} FCFA"><div class="barre" style="width: {{ barre.largeur }}%"></div></div>
+    <div class="nombre">{{ barre.montant|intcomma }}</div>
+    {% endfor %}
+</div>

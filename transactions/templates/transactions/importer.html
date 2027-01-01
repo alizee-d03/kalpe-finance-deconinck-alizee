@@ -1,36 +1,30 @@
-<!doctype html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Importer un relevé — Kalpé Finance</title>
-    <style>
-        body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; color: #17212b; }
-        button { padding: 10px 16px; }
-        .bilan { padding: 18px; border-radius: 10px; background: #edf5f2; margin: 24px 0; }
-        .errorlist { color: #b00020; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
-    </style>
-</head>
-<body>
-    <h1>Importer un relevé</h1>
+{% extends "transactions/base.html" %}
+{% load humanize %}
+{% block titre %}Importer un relevé{% endblock %}
+{% block largeur %}etroite{% endblock %}
+{% block contenu %}
+<h1>Importer un relevé</h1>
+<p class="intro">La source est reconnue automatiquement. Un relevé importé deux fois n’est compté qu’une fois.</p>
 
-    <form method="post" enctype="multipart/form-data">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit">Importer</button>
-    </form>
+<form method="post" enctype="multipart/form-data" class="carte formulaire">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Importer</button>
+</form>
 
-    {% if bilan %}
-    <section class="bilan">
-        <h2>Relevé {{ bilan.source }}</h2>
-        <p>{{ bilan.ajoutees }} opération(s) ajoutée(s)</p>
-        <p>{{ bilan.doublons }} doublon(s) ignoré(s)</p>
-        <p>{{ bilan.rejets|length }} ligne(s) rejetée(s)</p>
-    </section>
+{% if bilan %}
+<section class="carte">
+    <h2>Relevé {{ bilan.source }}</h2>
+    <table>
+        <tr><td>Opérations ajoutées</td><td class="nombre"><strong>{{ bilan.ajoutees|intcomma }}</strong></td></tr>
+        <tr><td>Doublons ignorés</td><td class="nombre">{{ bilan.doublons|intcomma }}</td></tr>
+        <tr><td>Lignes rejetées</td><td class="nombre">{{ bilan.rejets|length|intcomma }}</td></tr>
+    </table>
+    <p><a class="bouton" href="{% url 'accueil' %}">Voir mes transactions</a></p>
+</section>
 
-    {% if bilan.rejets %}
+{% if bilan.rejets %}
+<section class="carte">
     <h2>Lignes rejetées</h2>
     <table>
         <thead><tr><th>Ligne</th><th>Motif</th></tr></thead>
@@ -40,9 +34,7 @@
             {% endfor %}
         </tbody>
     </table>
-    {% endif %}
-    {% endif %}
-
-    <p><a href="{% url 'accueil' %}">Retour aux transactions</a></p>
-</body>
-</html>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

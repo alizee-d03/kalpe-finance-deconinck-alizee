@@ -7,7 +7,7 @@ from django.test import SimpleTestCase, TestCase
 from ml.prevision import comparer, mediane_saisonniere, tableau_mensuel, wape
 
 from .models import Transaction
-from .previsions import prevoir_mois_suivant
+from .previsions import depenses_mensuelles, prevoir_mois_suivant
 
 
 class MethodeTests(SimpleTestCase):
@@ -60,7 +60,7 @@ class PrevisionTests(TestCase):
             self.depenser(mois, 50000)
             self.depenser(mois, 250000, "REVENU", "credit")
             self.depenser(mois, 10000, "EPARGNE")
-        prevision = prevoir_mois_suivant(self.awa)
+        prevision = prevoir_mois_suivant(depenses_mensuelles(self.awa))
         self.assertEqual(prevision.mois, "07/2026")
         self.assertEqual(prevision.lignes, [("Logement", 50000)])
         self.assertEqual(prevision.total, 50000)
@@ -70,7 +70,7 @@ class PrevisionTests(TestCase):
 
     def test_passage_a_l_annee_suivante(self):
         self.depenser(12, 50000)
-        self.assertEqual(prevoir_mois_suivant(self.awa).mois, "01/2027")
+        self.assertEqual(prevoir_mois_suivant(depenses_mensuelles(self.awa)).mois, "01/2027")
 
     def test_cloisonnement_et_compte_vide(self):
         self.depenser(6, 50000)
