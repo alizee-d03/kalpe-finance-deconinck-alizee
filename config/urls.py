@@ -17,11 +17,21 @@ Including another URLconf
 from django.contrib import admin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
-from transactions.views import accueil, detail, importer, inscription, prevision
+from transactions.views import (
+    accueil,
+    detail,
+    importer,
+    inscription,
+    plafonds,
+    prevision,
+    tableau_de_bord,
+)
 
 urlpatterns = [
     path("", accueil, name="accueil"),
     path("transactions/<str:transaction_id>/", detail, name="detail"),
+    path("tableau-de-bord/", tableau_de_bord, name="tableau_de_bord"),
+    path("plafonds/", plafonds, name="plafonds"),
     path("prevision/", prevision, name="prevision"),
     path("importer/", importer, name="importer"),
     path("inscription/", inscription, name="inscription"),
