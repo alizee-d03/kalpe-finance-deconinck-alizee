@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prévision du budget — Kalpé Finance</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; color: #17212b; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
+        th:last-child, td:last-child { text-align: right; }
+        tfoot td { font-weight: bold; }
+        .attention { padding: 12px 16px; border-radius: 10px; background: #fff1cc; color: #6b4a00; }
+        .note { color: #55606b; }
+    </style>
+</head>
+<body>
+    <h1>Prévision du budget</h1>
+
+    {% if prevision %}
+    <h2>Dépenses prévues pour {{ prevision.mois }}</h2>
+
+    {% if prevision.fragile %}
+    <p class="attention">Prévision fragile : elle repose sur {{ prevision.nombre_mois }} mois d’historique seulement. Importez plus de relevés pour l’améliorer.</p>
+    {% endif %}
+
+    <table>
+        <thead><tr><th>Catégorie</th><th>Montant prévu</th></tr></thead>
+        <tbody>
+            {% for nom, montant in prevision.lignes %}
+            <tr><td>{{ nom }}</td><td>{{ montant }} FCFA</td></tr>
+            {% empty %}
+            <tr><td colspan="2">Aucune dépense régulière repérée pour l’instant.</td></tr>
+            {% endfor %}
+        </tbody>
+        <tfoot><tr><td>Total</td><td>{{ prevision.total }} FCFA</td></tr></tfoot>
+    </table>
+
+    <p class="note">Calcul : votre mois médian dans chaque catégorie, ajusté à la saison. Les dépenses rares ou exceptionnelles ne sont pas prévues : le total réel est donc souvent un peu plus élevé.</p>
+    {% else %}
+    <p>Importez d’abord un relevé contenant des dépenses pour obtenir une prévision.</p>
+    {% endif %}
+
+    <p><a href="{% url 'accueil' %}">Retour aux transactions</a></p>
+</body>
+</html>
