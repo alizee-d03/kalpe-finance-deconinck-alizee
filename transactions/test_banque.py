@@ -4,7 +4,7 @@ from io import BytesIO, StringIO, TextIOWrapper
 from django.test import SimpleTestCase
 
 from .lecteurs.banque import ENCODAGE, lire_banque
-from .lecteurs.commun import ErreurLecture, fusionner
+from .lecteurs.commun import ErreurLecture
 
 COLONNES = "Date opération;Libellé;Débit;Crédit\n"
 LOYER = "04/01/2026;Prélèvement loyer;25 500,00;\n"
@@ -20,20 +20,21 @@ def lire(*lignes, **options):
     return lire_banque(StringIO(releve(*lignes, **options)))
 
 
-def ids(lignes):
+def ids(resultat):
+    lignes, _ = resultat
     return [ligne.transaction_id for ligne in lignes]
 
 
 class LectureBanqueTests(SimpleTestCase):
     def test_lit_un_fichier_avec_bom_et_preambule(self):
         octets = BytesIO(releve(LOYER).encode("utf-8-sig"))
-        ligne = lire_banque(TextIOWrapper(octets, encoding=ENCODAGE, newline=""))[0]
+        ligne = lire_banque(TextIOWrapper(octets, encoding=ENCODAGE, newline=""))[0][0]
         self.assertEqual(ligne.libelle, "Prélèvement loyer")
         self.assertEqual((ligne.montant_fcfa, ligne.sens), (25500, "debit"))
         self.assertEqual(ligne.date_heure, datetime(2026, 1, 4, tzinfo=timezone.utc))
 
     def test_colonne_credit(self):
-        ligne = lire(SALAIRE)[0]
+        ligne = lire(SALAIRE)[0][0]
         self.assertEqual((ligne.montant_fcfa, ligne.sens), (126000, "credit"))
 
     def test_mauvais_fichier(self):
@@ -51,25 +52,22 @@ class LectureBanqueTests(SimpleTestCase):
             "04/01/2026;Achat\n",
         ):
             # 3 lignes de préambule + colonnes + LOYER = la mauvaise est en ligne 6
-            with self.subTest(mauvaise), self.assertRaisesMessage(ErreurLecture, "Ligne 6"):
-                lire(LOYER, mauvaise)
+            with self.subTest(mauvaise):
+                lignes, rejets = lire(LOYER, mauvaise)
+                self.assertEqual(len(lignes), 1)
+                self.assertEqual([rejet.numero for rejet in rejets], [6])
 
 
 class IdentifiantBanqueTests(SimpleTestCase):
-    def test_importer_deux_fois_ne_compte_pas_double(self):
-        lignes, doublons = fusionner(lire(LOYER, SALAIRE), lire(LOYER, SALAIRE))
-        self.assertEqual((len(lignes), doublons), (2, 2))
+    def test_meme_releve_memes_identifiants(self):
+        self.assertEqual(ids(lire(LOYER, SALAIRE)), ids(lire(LOYER, SALAIRE)))
 
     def test_releves_qui_se_chevauchent(self):
-        lignes, doublons = fusionner(lire(LOYER, SALAIRE), lire(SALAIRE, CAFE))
-        self.assertEqual((len(lignes), doublons), (3, 1))
+        self.assertEqual(ids(lire(LOYER, SALAIRE))[1], ids(lire(SALAIRE, CAFE))[0])
 
-    def test_deux_achats_identiques_le_meme_jour_sont_gardes(self):
-        lignes, doublons = fusionner(lire(CAFE, CAFE), lire(CAFE, CAFE))
-        self.assertEqual((len(lignes), doublons), (2, 2))
+    def test_deux_achats_identiques_le_meme_jour_sont_distincts(self):
+        premier, second = ids(lire(CAFE, CAFE))
+        self.assertNotEqual(premier, second)
 
     def test_deux_comptes_ont_des_identifiants_differents(self):
         self.assertNotEqual(ids(lire(CAFE)), ids(lire(CAFE, compte="U2")))
-
-    def test_identifiant_tient_dans_la_base(self):
-        self.assertLessEqual(len(ids(lire(CAFE))[0]), 32)

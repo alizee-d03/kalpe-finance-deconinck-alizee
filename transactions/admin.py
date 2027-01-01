@@ -14,6 +14,7 @@ class TransactionAdmin(admin.ModelAdmin):
         "sens",
         "categorie",
     )
+    raw_id_fields = ("proprietaire",)
     list_filter = ("source", "sens", "categorie")
     search_fields = ("transaction_id", "user_id", "libelle")
     date_hierarchy = "date_heure"

@@ -18,14 +18,14 @@ def lire(*lignes):
 class LectureOrangeMoneyTests(SimpleTestCase):
     def test_lit_un_fichier_cp1252_avec_ses_accents(self):
         octets = BytesIO((ENTETE + ACHAT).encode("cp1252"))
-        ligne = lire_orange_money(TextIOWrapper(octets, encoding=ENCODAGE, newline=""))[0]
+        ligne = lire_orange_money(TextIOWrapper(octets, encoding=ENCODAGE, newline=""))[0][0]
         self.assertEqual(ligne.libelle, "Café Médina")
         self.assertEqual((ligne.montant_fcfa, ligne.sens), (8600, "debit"))
         self.assertEqual((ligne.source, ligne.type_operation), ("Orange Money", "paiement_marchand"))
 
     def test_le_jour_est_lu_avant_le_mois(self):
         self.assertEqual(
-            lire(ACHAT)[0].date_heure,
+            lire(ACHAT)[0][0].date_heure,
             datetime(2026, 1, 4, 20, 50, tzinfo=timezone.utc),
         )
 
@@ -37,10 +37,10 @@ class LectureOrangeMoneyTests(SimpleTestCase):
             ("1 250 000 FCFA", 1250000),
         ):
             with self.subTest(texte):
-                self.assertEqual(lire(ACHAT.replace("8 600 FCFA", texte))[0].montant_fcfa, attendu)
+                self.assertEqual(lire(ACHAT.replace("8 600 FCFA", texte))[0][0].montant_fcfa, attendu)
 
     def test_credit(self):
-        self.assertEqual(lire(RECU)[0].sens, "credit")
+        self.assertEqual(lire(RECU)[0][0].sens, "credit")
 
     def test_colonnes_absentes(self):
         with self.assertRaisesMessage(ErreurLecture, "Montant"):
@@ -58,5 +58,7 @@ class LectureOrangeMoneyTests(SimpleTestCase):
             ("OM1", ""),
             (";Débit;8 600 FCFA", ""),
         ):
-            with self.subTest(apres), self.assertRaisesMessage(ErreurLecture, "Ligne 3"):
-                lire(RECU, ACHAT.replace(avant, apres))
+            with self.subTest(apres):
+                lignes, rejets = lire(RECU, ACHAT.replace(avant, apres))
+                self.assertEqual(len(lignes), 1)
+                self.assertEqual([rejet.numero for rejet in rejets], [3])

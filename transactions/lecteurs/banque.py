@@ -3,9 +3,8 @@ colonnes, débit et crédit séparés, montants « 8 600,00 », ni heure ni iden
 import csv
 import hashlib
 from collections import Counter
-from datetime import datetime, timezone
 
-from .commun import ErreurLecture, LigneReleve, lire_montant
+from .commun import ErreurLecture, LigneReleve, lire_date, lire_lignes, lire_montant
 
 ENCODAGE = "utf-8-sig"  # à utiliser pour ouvrir le fichier : retire le BOM
 LIGNES_AVANT_COLONNES = 3
@@ -13,7 +12,7 @@ COLONNES = ("Date opération", "Libellé", "Débit", "Crédit")
 
 
 def lire_banque(flux):
-    """Lit un relevé bancaire ouvert en mode texte et renvoie une liste de LigneReleve."""
+    """Lit un relevé bancaire ouvert en mode texte et renvoie (lignes, rejets)."""
     preambule = [flux.readline().strip() for _ in range(LIGNES_AVANT_COLONNES)]
     titre, _, compte = preambule[0].partition(";")
     if titre != "RELEVE DE COMPTE" or not compte:
@@ -24,15 +23,12 @@ def lire_banque(flux):
     if manquantes:
         raise ErreurLecture("Colonnes banque absentes : " + ", ".join(manquantes))
 
-    lignes = []
     deja_vues = Counter()
-    for ligne in lecteur:
-        try:
-            lignes.append(_convertir(ligne, compte, deja_vues))
-        except (ValueError, AttributeError, TypeError) as erreur:
-            numero = lecteur.line_num + LIGNES_AVANT_COLONNES
-            raise ErreurLecture(f"Ligne {numero} : {erreur}") from erreur
-    return lignes
+    return lire_lignes(
+        lecteur,
+        lambda ligne: _convertir(ligne, compte, deja_vues),
+        lignes_avant=LIGNES_AVANT_COLONNES,
+    )
 
 
 def _convertir(ligne, compte, deja_vues):
@@ -44,14 +40,14 @@ def _convertir(ligne, compte, deja_vues):
     montant = lire_montant(debit or credit, ",00")
     libelle = ligne["Libellé"].strip()
     # La banque ne donne pas l'heure : minuit est une valeur par défaut, pas une information.
-    date_heure = datetime.strptime(ligne["Date opération"].strip(), "%d/%m/%Y")
+    date_heure = lire_date(ligne["Date opération"], "%d/%m/%Y")
 
     contenu = (compte, date_heure.date().isoformat(), libelle, sens, str(montant))
     deja_vues[contenu] += 1
 
     return LigneReleve(
         transaction_id=_identifiant(contenu, rang=deja_vues[contenu]),
-        date_heure=date_heure.replace(tzinfo=timezone.utc),
+        date_heure=date_heure,
         source="Banque",
         libelle=libelle,
         montant_fcfa=montant,
