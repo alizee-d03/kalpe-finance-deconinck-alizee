@@ -6,7 +6,7 @@ from scipy.sparse import hstack, csr_matrix
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import OneHotEncoder
 from sklearn.linear_model import SGDClassifier
-from sklearn.model_selection import GroupShuffleSplit
+from sklearn.model_selection import GroupKFold
 from sklearn.metrics import classification_report, f1_score, accuracy_score
 
 def norm(s):
@@ -33,19 +33,78 @@ if __name__ == '__main__':
     src, out = sys.argv[1:3]; t0 = time.time()
     t = pd.read_csv(f'{out}/train_propre.csv', keep_default_na=False)
     t = t[t.categorie != ''].reset_index(drop=True)
-    # validation sur des utilisateurs jamais vus, comme dans le vrai test
-    a, b = next(GroupShuffleSplit(1, test_size=80, random_state=0).split(t, groups=t.user_id))
-    tr, va = t.iloc[a], t.iloc[b]; assert not set(tr.user_id) & set(va.user_id)
-    triv = tr.groupby('type_operation').categorie.agg(lambda s: s.mode()[0])
-    pt = va.type_operation.map(triv); p = Modele().fit(tr).predict(va)
-    for n, q in (('règle triviale (type)', pt), ('modèle', p)):
-        print(f'{n:24s} exactitude {accuracy_score(va.categorie, q):.4f}  macro-F1 {f1_score(va.categorie, q, average="macro"):.4f}')
-    print(classification_report(va.categorie, p, digits=3))
-    for k, i in va.groupby('type_operation').indices.items():
-        print(f'{k:20s} {len(i):6d}  {accuracy_score(va.categorie.iloc[i], p[i]):.3f}')
-    e = va.assign(pred=p); e = e[e.categorie != e.pred]; print(e.groupby(['categorie', 'pred']).size().nlargest(10).to_string())
-    print(e.sample(15, random_state=0)[['type_operation', 'libelle', 'categorie', 'pred']].to_string())
-    print(f'validation : {time.time()-t0:.0f} s')
+
+    # Validation croisée : chaque utilisateur est entièrement dans un seul pli.
+    splitter = GroupKFold(n_splits=5)
+    predictions = np.empty(len(t), dtype=object)
+    predictions_triviales = np.empty(len(t), dtype=object)
+
+    for numero_pli, (indices_train, indices_validation) in enumerate(
+        splitter.split(t, groups=t.user_id),
+        start=1,
+    ):
+        train = t.iloc[indices_train]
+        validation = t.iloc[indices_validation]
+
+        assert not set(train.user_id) & set(validation.user_id)
+
+        categorie_par_type = train.groupby("type_operation").categorie.agg(
+            lambda categories: categories.mode().iloc[0]
+        )
+        categorie_par_defaut = train.categorie.mode().iloc[0]
+
+        predictions_triviales[indices_validation] = (
+            validation.type_operation
+            .map(categorie_par_type)
+            .fillna(categorie_par_defaut)
+            .to_numpy()
+        )
+        predictions[indices_validation] = Modele().fit(train).predict(validation)
+
+        print(f"pli {numero_pli}/5 terminé")
+
+    for nom, resultat in (
+        ("règle triviale (type)", predictions_triviales),
+        ("modèle", predictions),
+    ):
+        print(
+            f"{nom:24s} exactitude "
+            f"{accuracy_score(t.categorie, resultat):.4f}  "
+            f"macro-F1 {f1_score(t.categorie, resultat, average='macro'):.4f}"
+        )
+
+    print(classification_report(t.categorie, predictions, digits=3, zero_division=0))
+
+    erreurs = t.assign(categorie_predite=predictions)
+    erreurs = erreurs[erreurs.categorie != erreurs.categorie_predite]
+
+    print("\nErreurs les plus fréquentes :")
+    print(
+        erreurs.groupby(["categorie", "categorie_predite"])
+        .size()
+        .nlargest(10)
+        .to_string()
+    )
+
+    print("\nExemples d'erreurs :")
+    if len(erreurs):
+        colonnes = [
+            "transaction_id",
+            "user_id",
+            "type_operation",
+            "libelle",
+            "categorie",
+            "categorie_predite",
+        ]
+        print(
+            erreurs.sample(min(20, len(erreurs)), random_state=0)[colonnes]
+            .to_string(index=False)
+        )
+    else:
+        print("Aucune erreur.")
+
+    print(f"validation GroupKFold : {time.time()-t0:.0f} s")
+
     s = pd.read_csv(f'{src}/transactions_test.csv', keep_default_na=False)
     g = pd.read_csv(f'{src}/modele_soumission_categories.csv')[['transaction_id']]
     s['categorie_predite'] = Modele().fit(t).predict(s)
