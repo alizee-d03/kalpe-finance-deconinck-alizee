@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from .lecteurs.commun import Rejet
 from .lecteurs.reconnaissance import lire_releve
 from .models import Transaction
+from .types_operation import deduire_type
 
 
 @dataclass
@@ -30,7 +31,8 @@ def importer_releve(utilisateur, octets):
                 proprietaire=utilisateur,
                 date_heure=ligne.date_heure,
                 source=ligne.source,
-                type_operation=ligne.type_operation,
+                type_operation=ligne.type_operation
+                or deduire_type(ligne.source, ligne.sens, ligne.libelle),
                 libelle=ligne.libelle,
                 montant_fcfa=ligne.montant_fcfa,
                 sens=ligne.sens,
