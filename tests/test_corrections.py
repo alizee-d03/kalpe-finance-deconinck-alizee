@@ -4,9 +4,9 @@ from django.test import SimpleTestCase, TestCase
 
 from ml.rejeu import rejouer, taux_apprentissage
 
-from .commerces import categorie_apprise
-from .importation import importer_releve
-from .models import Correction, Transaction
+from transactions.commerces import categorie_apprise
+from transactions.importation import importer_releve
+from transactions.models import Correction, Transaction
 
 ENTETE = "Transaction ID,Timestamp,Description,Amount,Currency\n"
 

@@ -5,3 +5,5 @@ scikit-learn==1.9.1
 Django==6.1.4
 psycopg[binary]==3.3.11
 python-dotenv==1.2.5
+pytest==9.2.0
+pytest-django==4.14.0

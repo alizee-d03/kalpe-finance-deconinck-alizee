@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 
-from .models import Transaction
+from transactions.models import Transaction
 
 
 class AccueilTests(TestCase):

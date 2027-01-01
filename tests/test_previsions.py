@@ -6,8 +6,8 @@ from django.test import SimpleTestCase, TestCase
 
 from ml.prevision import comparer, mediane_saisonniere, tableau_mensuel, wape
 
-from .models import Transaction
-from .previsions import depenses_mensuelles, prevoir_mois_suivant
+from transactions.models import Transaction
+from transactions.previsions import depenses_mensuelles, prevoir_mois_suivant
 
 
 class MethodeTests(SimpleTestCase):

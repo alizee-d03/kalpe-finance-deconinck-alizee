@@ -47,6 +47,14 @@ python ml/nettoyage.py donnees/brut donnees/propre
 python manage.py import_transactions
 ```
 
+## Tests
+
+PostgreSQL doit être démarré (`docker compose up -d --wait`). Les tests utilisent une base temporaire.
+
+```powershell
+pytest
+```
+
 ## Dossiers
 - `app/` : application web
 - `ml/` : nettoyage, entraînement, prévision, rejeu des corrections

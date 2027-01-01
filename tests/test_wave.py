@@ -3,8 +3,8 @@ from io import StringIO
 
 from django.test import SimpleTestCase
 
-from .lecteurs.commun import ErreurLecture
-from .lecteurs.wave import lire_wave
+from transactions.lecteurs.commun import ErreurLecture
+from transactions.lecteurs.wave import lire_wave
 
 ENTETE = "Transaction ID,Timestamp,Description,Amount,Currency\n"
 FEVRIER = "WV1,2026-02-10T08:00:00Z,Achat Boutique,-2500,XOF\n"

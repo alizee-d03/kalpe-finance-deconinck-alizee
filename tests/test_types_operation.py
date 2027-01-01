@@ -1,6 +1,6 @@
 from django.test import SimpleTestCase
 
-from .types_operation import deduire_type
+from transactions.types_operation import deduire_type
 
 
 class TypeOperationTests(SimpleTestCase):

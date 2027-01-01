@@ -3,8 +3,8 @@ from datetime import datetime, timezone
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 
-from .models import Plafond, Transaction
-from .tableau_de_bord import choisir_periode
+from transactions.models import Plafond, Transaction
+from transactions.tableau_de_bord import choisir_periode
 
 
 class PeriodeTests(SimpleTestCase):

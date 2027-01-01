@@ -3,8 +3,8 @@ from io import BytesIO, StringIO, TextIOWrapper
 
 from django.test import SimpleTestCase
 
-from .lecteurs.banque import ENCODAGE, lire_banque
-from .lecteurs.commun import ErreurLecture
+from transactions.lecteurs.banque import ENCODAGE, lire_banque
+from transactions.lecteurs.commun import ErreurLecture
 
 COLONNES = "Date opération;Libellé;Débit;Crédit\n"
 LOYER = "04/01/2026;Prélèvement loyer;25 500,00;\n"

@@ -3,8 +3,8 @@ from io import BytesIO, StringIO, TextIOWrapper
 
 from django.test import SimpleTestCase
 
-from .lecteurs.commun import ErreurLecture
-from .lecteurs.orange_money import ENCODAGE, lire_orange_money
+from transactions.lecteurs.commun import ErreurLecture
+from transactions.lecteurs.orange_money import ENCODAGE, lire_orange_money
 
 ENTETE = "Référence;Date;Opération;Libellé;Sens;Montant\n"
 ACHAT = "OM1;04/01/2026 20:50;paiement_marchand;Café Médina;Débit;8 600 FCFA\n"

@@ -4,8 +4,8 @@ from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.test import TestCase
 
-from .importation import importer_releve
-from .models import Transaction
+from transactions.importation import importer_releve
+from transactions.models import Transaction
 
 RELEVE = (
     "Transaction ID,Timestamp,Description,Amount,Currency\n"
