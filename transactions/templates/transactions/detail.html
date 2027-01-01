@@ -8,6 +8,7 @@
         body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; color: #17212b; }
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
+        .a-verifier { padding: 2px 8px; border-radius: 10px; background: #fff1cc; color: #6b4a00; font-size: 0.85rem; white-space: nowrap; }
     </style>
 </head>
 <body>
@@ -19,7 +20,8 @@
         <tr><th>Date</th><td>{{ transaction.date_heure|date:"d/m/Y H:i" }}</td></tr>
         <tr><th>Source</th><td>{{ transaction.source }}</td></tr>
         <tr><th>Type d’opération</th><td>{{ transaction.type_operation|default:"Non précisé" }}</td></tr>
-        <tr><th>Catégorie</th><td>{{ transaction.categorie|default:"Non classée" }}</td></tr>
+        <tr><th>Catégorie</th><td>{{ transaction.get_categorie_display|default:"Non classée" }}</td></tr>
+        <tr><th>Confiance</th><td>{% if transaction.confiance_pourcent is not None %}{{ transaction.confiance_pourcent }} %{% if transaction.a_verifier %} <span class="a-verifier">à vérifier</span>{% endif %}{% else %}—{% endif %}</td></tr>
         <tr><th>Identifiant</th><td>{{ transaction.transaction_id }}</td></tr>
     </table>
 

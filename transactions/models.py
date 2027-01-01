@@ -2,6 +2,27 @@ from django.conf import settings
 from django.db import models
 
 
+CONFIANCE_A_VERIFIER = 0.7  # en dessous, le modèle se trompe environ une fois sur deux
+
+
+class Categorie(models.TextChoices):
+    ALIM = "ALIM", "Alimentation"
+    RESTO = "RESTO", "Restauration"
+    TRANSP = "TRANSP", "Transport"
+    LOGEM = "LOGEM", "Logement"
+    FACTURE = "FACTURE", "Eau et électricité"
+    TELECOM = "TELECOM", "Téléphone et internet"
+    SANTE = "SANTE", "Santé"
+    EDUC = "EDUC", "Éducation et formation"
+    LOISIR = "LOISIR", "Loisirs et abonnements"
+    HABILL = "HABILL", "Habillement et beauté"
+    FAMILLE = "FAMILLE", "Famille et cérémonies"
+    FRAIS = "FRAIS", "Frais financiers"
+    EPARGNE = "EPARGNE", "Épargne et tontine"
+    RETRAIT = "RETRAIT", "Retrait d'espèces"
+    REVENU = "REVENU", "Revenus"
+
+
 class Transaction(models.Model):
     class Sens(models.TextChoices):
         DEBIT = "debit", "Débit"
@@ -22,11 +43,21 @@ class Transaction(models.Model):
     libelle = models.TextField(blank=True)
     montant_fcfa = models.PositiveBigIntegerField()
     sens = models.CharField(max_length=6, choices=Sens.choices)
-    categorie = models.CharField(max_length=100, blank=True)
+    categorie = models.CharField(max_length=100, blank=True, choices=Categorie.choices)
+    confiance = models.FloatField(null=True, blank=True)  # de 0 à 1, donnée par le modèle
     montant_corrige = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["-date_heure"]
+
+    @property
+    def confiance_pourcent(self):
+        """Arrondi vers le bas et limité à 99 : le modèle n'est jamais certain."""
+        return None if self.confiance is None else min(int(self.confiance * 100), 99)
+
+    @property
+    def a_verifier(self):
+        return self.confiance is not None and self.confiance < CONFIANCE_A_VERIFIER
 
     def __str__(self):
         return f"{self.transaction_id} - {self.libelle[:40]}"

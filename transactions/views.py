@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from .forms import ImportForm
 from .importation import importer_releve
 from .lecteurs.commun import ErreurLecture
-from .models import Transaction
+from .models import Categorie, Transaction
 
 
 def inscription(request):
@@ -38,11 +38,16 @@ def accueil(request):
     filtrees = toutes
 
     if recherche:
+        # La page affiche « Logement », la base contient « LOGEM ».
+        codes = [
+            code for code, nom in Categorie.choices if recherche.lower() in nom.lower()
+        ]
         filtrees = filtrees.filter(
             Q(transaction_id__icontains=recherche)
             | Q(user_id__icontains=recherche)
             | Q(libelle__icontains=recherche)
             | Q(categorie__icontains=recherche)
+            | Q(categorie__in=codes)
         )
 
     if source_choisie:

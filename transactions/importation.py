@@ -1,6 +1,7 @@
 """Enregistre un relevé sur le compte d'un utilisateur, sans doublon."""
 from dataclasses import dataclass, field
 
+from .categorisation import categoriser
 from .lecteurs.commun import Rejet
 from .lecteurs.reconnaissance import lire_releve
 from .models import Transaction
@@ -45,6 +46,7 @@ def importer_releve(utilisateur, octets):
                 Rejet(ligne.numero, "identifiant déjà importé avec un contenu différent")
             )
 
+    categoriser(nouvelles)
     Transaction.objects.bulk_create(nouvelles)
     bilan.ajoutees = len(nouvelles)
     bilan.rejets.sort(key=lambda rejet: rejet.numero)
