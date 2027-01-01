@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 
@@ -8,6 +9,13 @@ class Transaction(models.Model):
 
     transaction_id = models.CharField(max_length=32, primary_key=True)
     user_id = models.CharField(max_length=32, db_index=True)
+    proprietaire = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="transactions",
+    )
     date_heure = models.DateTimeField(db_index=True)
     source = models.CharField(max_length=32)
     type_operation = models.CharField(max_length=64)

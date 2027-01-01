@@ -1,12 +1,32 @@
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import UserCreationForm
 from django.core.paginator import Paginator
 from django.db.models import Q, Sum
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 
 from .models import Transaction
 
 
+def inscription(request):
+    if request.user.is_authenticated:
+        return redirect("accueil")
+
+    formulaire = UserCreationForm(request.POST or None)
+    if request.method == "POST" and formulaire.is_valid():
+        login(request, formulaire.save())
+        return redirect("accueil")
+
+    return render(
+        request,
+        "transactions/compte.html",
+        {"form": formulaire, "titre": "Créer un compte"},
+    )
+
+
+@login_required
 def accueil(request):
-    toutes = Transaction.objects.all()
+    toutes = Transaction.objects.filter(proprietaire=request.user)
 
     recherche = request.GET.get("q", "").strip()
     source_choisie = request.GET.get("source", "").strip()
@@ -42,7 +62,7 @@ def accueil(request):
         or 0
     )
     sources = (
-        Transaction.objects.order_by()
+        toutes.order_by()
         .values_list("source", flat=True)
         .distinct()
         .order_by("source")

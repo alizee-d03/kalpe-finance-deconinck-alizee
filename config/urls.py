@@ -15,10 +15,22 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
+from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
-from transactions.views import accueil
+from transactions.views import accueil, inscription
 
 urlpatterns = [
     path("", accueil, name="accueil"),
+    path("inscription/", inscription, name="inscription"),
+    path(
+        "connexion/",
+        LoginView.as_view(
+            template_name="transactions/compte.html",
+            extra_context={"titre": "Se connecter"},
+            redirect_authenticated_user=True,
+        ),
+        name="connexion",
+    ),
+    path("deconnexion/", LogoutView.as_view(), name="deconnexion"),
     path("admin/", admin.site.urls),
 ]

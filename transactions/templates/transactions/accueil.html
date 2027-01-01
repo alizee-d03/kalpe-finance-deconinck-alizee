@@ -17,7 +17,11 @@
 </head>
 <body>
     <h1>Kalpé Finance</h1>
-    <p>Résumé des données de démonstration importées.</p>
+    <form method="post" action="{% url 'deconnexion' %}">
+        {% csrf_token %}
+        Connecté : <strong>{{ user.username }}</strong>
+        <button type="submit">Se déconnecter</button>
+    </form>
 
     <section class="cartes">
         <div class="carte">
@@ -104,6 +108,8 @@
         {% endif %}
     </nav>
 
+    {% if user.is_staff %}
     <p><a href="/admin/">Ouvrir l’administration</a></p>
+    {% endif %}
 </body>
 </html>
