@@ -17,10 +17,11 @@ Including another URLconf
 from django.contrib import admin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
-from transactions.views import accueil, inscription
+from transactions.views import accueil, importer, inscription
 
 urlpatterns = [
     path("", accueil, name="accueil"),
+    path("importer/", importer, name="importer"),
     path("inscription/", inscription, name="inscription"),
     path(
         "connexion/",

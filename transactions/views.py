@@ -5,6 +5,9 @@ from django.core.paginator import Paginator
 from django.db.models import Q, Sum
 from django.shortcuts import redirect, render
 
+from .forms import ImportForm
+from .importation import importer_releve
+from .lecteurs.commun import ErreurLecture
 from .models import Transaction
 
 
@@ -79,3 +82,20 @@ def accueil(request):
         "sens_choisi": sens_choisi,
     }
     return render(request, "transactions/accueil.html", context)
+
+
+@login_required
+def importer(request):
+    formulaire = ImportForm(request.POST or None, request.FILES or None)
+    bilan = None
+    if request.method == "POST" and formulaire.is_valid():
+        try:
+            bilan = importer_releve(
+                request.user, formulaire.cleaned_data["fichier"].read()
+            )
+        except ErreurLecture as erreur:
+            formulaire.add_error("fichier", str(erreur))
+
+    return render(
+        request, "transactions/importer.html", {"form": formulaire, "bilan": bilan}
+    )

@@ -1,9 +1,8 @@
 """Lecteur des exports Orange Money : CSV cp1252, point-virgule, dates JJ/MM/AAAA,
 montants « 8 600 FCFA » et sens écrit en toutes lettres."""
 import csv
-from datetime import datetime, timezone
 
-from .commun import ErreurLecture, LigneReleve, lire_montant
+from .commun import ErreurLecture, LigneReleve, lire_date, lire_lignes, lire_montant
 
 ENCODAGE = "cp1252"  # à utiliser pour ouvrir le fichier
 COLONNES = ("Référence", "Date", "Opération", "Libellé", "Sens", "Montant")
@@ -15,19 +14,13 @@ TYPES = {
 
 
 def lire_orange_money(flux):
-    """Lit un export Orange Money ouvert en mode texte et renvoie une liste de LigneReleve."""
+    """Lit un export Orange Money ouvert en mode texte et renvoie (lignes, rejets)."""
     lecteur = csv.DictReader(flux, delimiter=";")
     manquantes = [c for c in COLONNES if c not in (lecteur.fieldnames or [])]
     if manquantes:
         raise ErreurLecture("Colonnes Orange Money absentes : " + ", ".join(manquantes))
 
-    lignes = []
-    for ligne in lecteur:
-        try:
-            lignes.append(_convertir(ligne))
-        except (ValueError, AttributeError, TypeError) as erreur:
-            raise ErreurLecture(f"Ligne {lecteur.line_num} : {erreur}") from erreur
-    return lignes
+    return lire_lignes(lecteur, _convertir)
 
 
 def _convertir(ligne):
@@ -43,12 +36,9 @@ def _convertir(ligne):
     if type_operation not in TYPES:
         raise ValueError(f"opération inconnue : {type_operation}")
 
-    # Le fichier n'indique pas de fuseau : c'est l'heure de Dakar, identique à UTC.
-    date_heure = datetime.strptime(ligne["Date"].strip(), "%d/%m/%Y %H:%M")
-
     return LigneReleve(
         transaction_id=reference,
-        date_heure=date_heure.replace(tzinfo=timezone.utc),
+        date_heure=lire_date(ligne["Date"], "%d/%m/%Y %H:%M"),
         source="Orange Money",
         libelle=ligne["Libellé"].strip(),
         montant_fcfa=lire_montant(ligne["Montant"], "FCFA"),

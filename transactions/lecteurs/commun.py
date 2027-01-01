@@ -1,11 +1,16 @@
-"""Format commun à toutes les sources, et fusion de plusieurs relevés."""
+"""Format commun à toutes les sources."""
+import csv
 import re
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, replace
+from datetime import datetime, timezone
+
+
+MONTANT_MAXIMAL = 10**12
+IDENTIFIANT_MAXIMAL = 22  # longueur des identifiants fabriqués pour la banque
 
 
 class ErreurLecture(ValueError):
-    """Le fichier ne respecte pas le format attendu."""
+    """Le fichier entier est illisible (une seule ligne invalide donne un Rejet)."""
 
 
 @dataclass(frozen=True)
@@ -17,6 +22,48 @@ class LigneReleve:
     montant_fcfa: int  # toujours positif : la direction est dans `sens`
     sens: str  # "debit" ou "credit"
     type_operation: str = ""  # vide quand la source ne le fournit pas (Wave, banque)
+    numero: int = 0  # numéro de la ligne dans le fichier
+
+    def __post_init__(self):
+        if len(self.transaction_id) > IDENTIFIANT_MAXIMAL:
+            raise ValueError("identifiant trop long")
+        if self.montant_fcfa > MONTANT_MAXIMAL:
+            raise ValueError("montant trop grand")
+
+
+@dataclass(frozen=True)
+class Rejet:
+    numero: int
+    motif: str
+
+
+def lire_lignes(lecteur, convertir, lignes_avant=0):
+    """Convertit chaque ligne du CSV. Une ligne invalide est rejetée, les autres sont gardées.
+
+    Renvoie (lignes, rejets).
+    """
+    lignes, rejets = [], []
+    try:
+        for brute in lecteur:
+            numero = lecteur.line_num + lignes_avant
+            try:
+                if None in brute or None in brute.values():
+                    raise ValueError("nombre de colonnes incorrect")
+                lignes.append(replace(convertir(brute), numero=numero))
+            except ValueError as erreur:
+                rejets.append(Rejet(numero, str(erreur)))
+    except csv.Error as erreur:
+        raise ErreurLecture(f"CSV illisible : {erreur}") from erreur
+    return lignes, rejets
+
+
+def lire_date(texte, format_attendu):
+    """Lit une date. Les relevés sont à l'heure de Dakar, identique à UTC."""
+    try:
+        date = datetime.strptime(texte.strip(), format_attendu)
+    except ValueError:
+        raise ValueError(f"date illisible : {texte}") from None
+    return date.replace(tzinfo=timezone.utc)
 
 
 def lire_montant(texte, fin):
@@ -28,23 +75,3 @@ def lire_montant(texte, fin):
     if montant == 0:
         raise ValueError("montant nul")
     return montant
-
-
-def fusionner(*releves):
-    """Réunit plusieurs relevés d'un même utilisateur sans compter deux fois une opération.
-
-    Renvoie (lignes triées par date, nombre de doublons ignorés).
-    """
-    uniques = {}
-    doublons = 0
-    for releve in releves:
-        for ligne in releve:
-            connue = uniques.setdefault(ligne.transaction_id, ligne)
-            if connue is ligne:
-                continue
-            if connue != ligne:
-                raise ErreurLecture(
-                    f"{ligne.transaction_id} apparaît deux fois avec un contenu différent"
-                )
-            doublons += 1
-    return sorted(uniques.values(), key=lambda l: l.date_heure), doublons

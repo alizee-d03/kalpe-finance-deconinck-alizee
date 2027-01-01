@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Importer un relevé — Kalpé Finance</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; color: #17212b; }
+        button { padding: 10px 16px; }
+        .bilan { padding: 18px; border-radius: 10px; background: #edf5f2; margin: 24px 0; }
+        .errorlist { color: #b00020; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
+    </style>
+</head>
+<body>
+    <h1>Importer un relevé</h1>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Importer</button>
+    </form>
+
+    {% if bilan %}
+    <section class="bilan">
+        <h2>Relevé {{ bilan.source }}</h2>
+        <p>{{ bilan.ajoutees }} opération(s) ajoutée(s)</p>
+        <p>{{ bilan.doublons }} doublon(s) ignoré(s)</p>
+        <p>{{ bilan.rejets|length }} ligne(s) rejetée(s)</p>
+    </section>
+
+    {% if bilan.rejets %}
+    <h2>Lignes rejetées</h2>
+    <table>
+        <thead><tr><th>Ligne</th><th>Motif</th></tr></thead>
+        <tbody>
+            {% for rejet in bilan.rejets %}
+            <tr><td>{{ rejet.numero }}</td><td>{{ rejet.motif }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+    {% endif %}
+
+    <p><a href="{% url 'accueil' %}">Retour aux transactions</a></p>
+</body>
+</html>
