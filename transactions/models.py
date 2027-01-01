@@ -28,6 +28,10 @@ class Transaction(models.Model):
         DEBIT = "debit", "Débit"
         CREDIT = "credit", "Crédit"
 
+    class Origine(models.TextChoices):
+        CORRIGEE = "corrigee", "corrigée par vous"
+        APPRISE = "apprise", "apprise de vos corrections"
+
     transaction_id = models.CharField(max_length=32, primary_key=True)
     user_id = models.CharField(max_length=32, db_index=True)
     proprietaire = models.ForeignKey(
@@ -44,7 +48,9 @@ class Transaction(models.Model):
     montant_fcfa = models.PositiveBigIntegerField()
     sens = models.CharField(max_length=6, choices=Sens.choices)
     categorie = models.CharField(max_length=100, blank=True, choices=Categorie.choices)
-    confiance = models.FloatField(null=True, blank=True)  # de 0 à 1, donnée par le modèle
+    confiance = models.FloatField(null=True, blank=True)  # de 0 à 1
+    # Vide quand la catégorie vient du modèle.
+    origine = models.CharField(max_length=10, blank=True, choices=Origine.choices)
     montant_corrige = models.BooleanField(default=False)
 
     class Meta:
@@ -61,3 +67,16 @@ class Transaction(models.Model):
 
     def __str__(self):
         return f"{self.transaction_id} - {self.libelle[:40]}"
+
+
+class Correction(models.Model):
+    """Catégorie choisie par le propriétaire d'une transaction, à retenir pour la suite."""
+
+    transaction = models.OneToOneField(
+        Transaction, on_delete=models.CASCADE, related_name="correction"
+    )
+    categorie = models.CharField(max_length=10, choices=Categorie.choices)
+    date = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.transaction.libelle[:40]} -> {self.categorie}"

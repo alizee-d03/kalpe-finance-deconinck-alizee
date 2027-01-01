@@ -5,7 +5,8 @@ from django.core.paginator import Paginator
 from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .forms import ImportForm
+from .corrections import corriger
+from .forms import CorrectionForm, ImportForm
 from .importation import importer_releve
 from .lecteurs.commun import ErreurLecture
 from .models import Categorie, Transaction
@@ -94,7 +95,18 @@ def detail(request, transaction_id):
     transaction = get_object_or_404(
         Transaction, pk=transaction_id, proprietaire=request.user
     )
-    return render(request, "transactions/detail.html", {"transaction": transaction})
+    formulaire = CorrectionForm(
+        request.POST or None, initial={"categorie": transaction.categorie}
+    )
+    if request.method == "POST" and formulaire.is_valid():
+        corriger(transaction, formulaire.cleaned_data["categorie"])
+        return redirect("detail", transaction_id=transaction.pk)
+
+    return render(
+        request,
+        "transactions/detail.html",
+        {"transaction": transaction, "form": formulaire},
+    )
 
 
 @login_required

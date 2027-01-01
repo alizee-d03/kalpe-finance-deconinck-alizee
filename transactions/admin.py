@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Transaction
+from .models import Correction, Transaction
 
 
 @admin.register(Transaction)
@@ -18,3 +18,9 @@ class TransactionAdmin(admin.ModelAdmin):
     list_filter = ("source", "sens", "categorie")
     search_fields = ("transaction_id", "user_id", "libelle")
     date_hierarchy = "date_heure"
+
+
+@admin.register(Correction)
+class CorrectionAdmin(admin.ModelAdmin):
+    list_display = ("transaction", "categorie", "date")
+    raw_id_fields = ("transaction",)
